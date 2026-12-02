@@ -193,6 +193,7 @@ dependencies = [
  "axum",
  "color-eyre",
  "tokio",
+ "tower",
  "tracing",
  "tracing-subscriber",
 ]
