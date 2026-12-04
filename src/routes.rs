@@ -1,10 +1,21 @@
-from fastapi import APIRouter
+use axum::{Router, routing};
 
-from fsvreader.routes import dirs, lookup, reader, statics
+use crate::server::AppState;
 
-router = APIRouter()
+pub mod dirs;
+// from fastapi import APIRouter
+//
+// from fsvreader.routes import dirs, lookup, reader, statics
+//
+// router = APIRouter()
+//
+// router.include_router(dirs.router)
+// router.include_router(reader.router)
+// router.include_router(statics.router)
+// router.include_router(lookup.router)
 
-router.include_router(dirs.router)
-router.include_router(reader.router)
-router.include_router(statics.router)
-router.include_router(lookup.router)
+pub fn router(app: AppState) -> Router {
+    Router::new()
+        .route("/", routing::get(dirs::index))
+        .with_state(app)
+}
