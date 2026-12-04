@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="sv">
     <head>
-        <title>{% if title -%}{{ title }} | {%- endif %} FsvReader</title>
+        <title>{% if let Some(title) = title -%}{{ title }} | {%- endif %} FsvReader</title>
         <meta content="text/html; charset=utf-8" http-equiv="Content-Type" />
         <link
             rel="shortcut icon"
-            href="{{ url_for('static', path='favicon.ico') }}"
+            href="/static/favicon.ico"
         />
         <script
             src="https://unpkg.com/htmx.org@2.0.3"

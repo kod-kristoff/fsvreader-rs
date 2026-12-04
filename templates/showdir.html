@@ -1,0 +1,14 @@
+{% extends "menu_layout.html" %} {% block menu_content %}
+<div>
+    <h1>{% if let Some(title) = title %}{{title}}{% else %}Meny{% endif %}</h1>
+    <h4>Texter</h4>
+    <ul>
+        {% for (textfile, text) in metadata.texts %}
+        <li>
+            <a href="{{root_path}}/reader/{{metadata.title}}/{{textfile}}">{{text.title}}</a>
+            {{text.commentary}}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}
