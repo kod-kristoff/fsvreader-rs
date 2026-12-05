@@ -9,6 +9,7 @@ license =  "MIT"
 [dependencies]
 axum = { version = "0.8.9", features = ["macros"] }
 color-eyre = "0.6.5"
+minijinja = "3.1.0"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal"] }
 tower = { version = "0.5.3", features = ["tracing"] }
