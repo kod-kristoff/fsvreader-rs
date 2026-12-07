@@ -46,6 +46,9 @@ pub enum ServerError {
     /// An HTTP route failed to render a template.
     #[error("Couldn't render template: {0}")]
     Render(#[from] askama::Error),
+    /// An HTTP route failed to render a template.
+    #[error("Couldn't render template: {0}")]
+    RenderM(#[from] minijinja::Error),
     //
     // #[error("Database error: {0}")]
     // Database(#[from] DatabaseError),

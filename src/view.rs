@@ -1,40 +1,51 @@
-use askama::Template;
+use std::sync::Arc;
+
 use axum::{
     http::StatusCode,
     response::{Html, IntoResponse},
 };
+use minijinja::{Value, context, value::Enumerator};
 
 use crate::{
     errors::{ClientError, Error},
-    metadata::Metadata,
+    metadata::{Metadata, Text},
+    server::AppState,
 };
-
-/// An HTML template for the first page.
-#[derive(Debug, Template)]
-#[template(path = "firstpage.html")]
-pub struct IndexTemplate<'root> {
-    pub title: Option<String>,
-    pub root_path: &'root str,
-}
-
-/// An HTML template for the showdir page.
-#[derive(Debug, Template)]
-#[template(path = "showdir.html")]
-pub struct ShowdirTemplate<'root> {
-    pub title: Option<&'root str>,
-    pub root_path: &'root str,
-    pub metadata: &'root Metadata,
-}
-
-/// An HTML template for error responses.
-#[derive(Debug, Template)]
-#[template(path = "error.html")]
-struct ErrorPage<'root> {
-    title: Option<String>,
-    root_path: &'root str,
-    err: Error,
-}
-
+// impl minijinja::value::Object for Text {
+//     fn get_value(self: &std::sync::Arc<Self>, key: &minijinja::Value) -> Option<minijinja::Value> {
+//         match key.as_str()? {
+//             "title" => Some(minijinja::Value::from(self.title)),
+//             "commentary" => Some(minijinja::Value::from(self.commentary)),
+//             _ => None,
+//         }
+//     }
+//
+//     fn enumerate(self: &Arc<Self>) -> Enumerator {
+//         Enumerator::Str(&["title", "commentary"])
+//     }
+// }
+// impl minijinja::value::Object for Metadata {
+//     fn get_value(self: &std::sync::Arc<Self>, key: &minijinja::Value) -> Option<minijinja::Value> {
+//         match key.as_str()? {
+//             "title" => Some(minijinja::Value::from(self.title)),
+//             "texts" => Some(minijinja::Value::make_object_map(
+//                 self.clone(),
+//                 |this| Box::new(this.texts.keys().map(|k| Value::from(*k))),
+//                 |this, key| {
+//                     this.texts
+//                         .get(key.as_str()?)
+//                         .map(|v| Value::from_object(*v))
+//                 }, // self.texts
+//                    // .iter()
+//                    // .map(|(k, v)| (*k, minijinja::Value::from_object(*v))),
+//             )),
+//             _ => None,
+//         }
+//     }
+//     fn enumerate(self: &Arc<Self>) -> Enumerator {
+//         Enumerator::Str(&["title", "texts"])
+//     }
+// }
 /// Error rendered as an HTML response.
 #[derive(thiserror::Error, Debug)]
 #[error("Error response")]
@@ -51,41 +62,40 @@ impl IntoResponse for ErrorResponse {
 
 impl Error {
     // Converts this error into a translated HTML response.
-    pub fn to_error_response(self, root_path: &str) -> ErrorResponse {
-        let status = match self {
+    pub fn to_error_response(self, app: &AppState) -> ErrorResponse {
+        let (status, msg) = match self {
             // `NotFound` is the only client error for which we return an error page. Other client
             // errors refer to specific form fields, and are displayed along with their fields.
-            Self::Client(ClientError::NotFound) => StatusCode::NOT_FOUND,
+            Self::Client(ClientError::NotFound) => {
+                (StatusCode::NOT_FOUND, String::from("Sidan finns inte"))
+            }
 
             _ => {
                 // Anything else is an internal server error, so we log it.
                 tracing::error!("{}", self);
-                StatusCode::INTERNAL_SERVER_ERROR
+                (StatusCode::INTERNAL_SERVER_ERROR, "Oväntat fel".to_string())
             }
         };
 
-        let page = ErrorPage {
-            title: None,
-            root_path,
-            //     t,
-            //     lang: t.properties().language().id.clone(),
-            //     lang_uris: vec![],
-            err: self,
-            //     flashed_messages: vec![],
-        };
-
-        if let Ok(body) = page.render() {
-            // if status == StatusCode::NOT_FOUND {
-            ErrorResponse {
-                status,
-                // body: Html("Not found".into()),
-                body: Html(body),
+        match app.env.get_template("error.html") {
+            Ok(page) => match page.render(context! {msg, root_path => &app.root_path}) {
+                Ok(body) => {
+                    return ErrorResponse {
+                        status,
+                        body: Html(body),
+                    };
+                }
+                Err(err) => {
+                    tracing::error!("{}", err);
+                }
+            },
+            Err(err) => {
+                tracing::error!("{}", err);
             }
-        } else {
-            ErrorResponse {
-                status,
-                body: Html(String::from("Something went wrong")),
-            }
+        }
+        ErrorResponse {
+            status,
+            body: Html(String::from("Oväntat fel")),
         }
     }
 }

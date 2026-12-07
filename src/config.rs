@@ -2,15 +2,15 @@
 // from pydantic_settings import BaseSettings, SettingsConfigDict
 
 pub struct AppSettings {
-    base_url: Option<String>,
+    // base_url: Option<String>,
     pub root_path: String,
-    template_directory: String,
+    pub template_directory: String,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            base_url: None,
+            // base_url: None,
             root_path: String::from("/ws/fsvreader"),
             template_directory: "templates".into(),
         }

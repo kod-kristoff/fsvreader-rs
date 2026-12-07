@@ -3,6 +3,8 @@ use axum::{Router, routing};
 use crate::server::AppState;
 
 pub mod dirs;
+pub mod lookup;
+pub mod reader;
 // from fastapi import APIRouter
 //
 // from fsvreader.routes import dirs, lookup, reader, statics

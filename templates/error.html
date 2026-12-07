@@ -1,6 +1,6 @@
 {% extends "layout.html" %} {% block content %}
-<h1>{%- match err -%} {% when Error::Client(ClientError::NotFound) -%} Sidan finns inte {% else -%} Oväntat fel {%- endmatch -%}</h1>
+<h1>{{ msg }}</h1>
 
-<p><a href="{{ root_path }}/">Tillbaka</a></p>
+<p><a href="{{ root_path | safe }}/">Tillbaka</a></p>
 
 {% endblock %}

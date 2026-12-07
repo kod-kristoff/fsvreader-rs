@@ -1,14 +1,13 @@
-use askama::Template;
 use axum::{
-    extract::State,
+    extract::{Path, State},
     response::{ErrorResponse, Html},
 };
+use minijinja::{Value, context, value::Serde};
 
 use crate::{
     errors::Error,
-    metadata::METADATA,
+    metadata::{self},
     server::AppState,
-    view::{IndexTemplate, ShowdirTemplate},
 };
 
 // from fastapi import APIRouter, Request
@@ -28,31 +27,36 @@ pub async fn index(State(app): State<AppState>) -> Result<Html<String>, ErrorRes
     // ) -> HTMLResponse:
     //     templates = request.app.state.templates
     //     return templates.TemplateResponse(request=request, name="firstpage.html")
-    let template = IndexTemplate {
-        title: None,
-        root_path: &app.root_path,
-    };
-    Ok(Html(template.render().map_err(|err| {
-        Error::from(err).to_error_response(&app.root_path)
-    })?))
+    let template = app
+        .env
+        .get_template("firstpage.html")
+        .map_err(|err| Error::from(err).to_error_response(&app))?;
+    Ok(Html(
+        template
+            .render(context! {root_path => &app.root_path})
+            .map_err(|err| Error::from(err).to_error_response(&app))?,
+    ))
 }
+
+#[tracing::instrument]
+#[axum::debug_handler]
 pub async fn showdir(
     State(app): State<AppState>,
-    dirname: String,
+    Path(dirname): Path<String>,
 ) -> Result<Html<String>, ErrorResponse> {
-    if !METADATA.contains_key(&dirname.as_str()) {
+    let Some(metadata) = metadata::get_textdir(&dirname) else {
         todo!()
-    }
-
-    let metadata = &METADATA[&dirname.as_str()];
-    let template = ShowdirTemplate {
-        title: Some(metadata.title),
-        metadata,
-        root_path: &app.root_path,
     };
-    Ok(Html(template.render().map_err(|err| {
-        Error::from(err).to_error_response(&app.root_path)
-    })?))
+
+    let template = app
+        .env
+        .get_template("showdir.html")
+        .map_err(|err| Error::from(err).to_error_response(&app))?;
+    Ok(Html(
+        template
+            .render(context! {metadata=> Serde(metadata),textdir => &dirname, root_path => &app.root_path})
+            .map_err(|err| Error::from(err).to_error_response(&app))?,
+    ))
 }
 // @router.get("/dir/{dirname}", response_class=HTMLResponse, name="showdir")
 // async def showdir(

@@ -1,14 +1,15 @@
+use axum::debug_handler;
 use axum::extract::State;
 use axum::http::Request;
 use axum::routing::get;
-use axum::{debug_handler, routing};
+use minijinja::{Environment, path_loader};
 use tower::ServiceBuilder;
 use tower_http::request_id::{MakeRequestUuid, RequestId};
 use tower_http::{ServiceBuilderExt, services::ServeDir, trace::TraceLayer};
 
-use crate::config::Settings;
+use crate::config::{AppSettings, Settings};
 use crate::errors::{ClientError, Error};
-use crate::routes::{self, dirs};
+use crate::routes::{dirs, reader};
 use crate::view::ErrorResponse;
 
 // import traceback
@@ -30,12 +31,11 @@ use crate::view::ErrorResponse;
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub root_path: String,
+    pub env: minijinja::Environment<'static>,
 }
 
 pub fn create_server(settings: Settings) -> axum::Router {
-    let app = AppState {
-        root_path: settings.app.root_path,
-    };
+    let app = init_app_state(settings);
     let middleware = ServiceBuilder::new()
         .set_x_request_id(MakeRequestUuid)
         .layer(
@@ -54,6 +54,18 @@ pub fn create_server(settings: Settings) -> axum::Router {
 
     axum::Router::new()
         .route(&format!("{}/", app.root_path), get(dirs::index))
+        .route(
+            &format!("{}/dir/{{dirname}}", app.root_path),
+            get(dirs::showdir),
+        )
+        .route(
+            &format!("{}/reader/{{textdir}}/{{textfile}}", app.root_path),
+            get(reader::readerfile),
+        )
+        .route(
+            &format!("{}/lexseasy/{{words}}", app.root_path),
+            get(reader::readerfile),
+        )
         .fallback(not_found)
         .nest_service(
             &format!("{}/static", app.root_path),
@@ -61,6 +73,18 @@ pub fn create_server(settings: Settings) -> axum::Router {
         )
         .layer(middleware)
         .with_state(app)
+}
+
+fn init_app_state(settings: Settings) -> AppState {
+    let Settings {
+        app: AppSettings {
+            root_path,
+            template_directory,
+        },
+    } = settings;
+    let mut env = Environment::new();
+    env.set_loader(path_loader(&template_directory));
+    AppState { root_path, env }
 }
 // def create_server(*, settings: Settings) -> FastAPI:
 //     configure_logging()
@@ -191,5 +215,5 @@ async fn not_found(
     // };
     //
     // let t = app.translation(&lang);
-    Err(Error::Client(ClientError::NotFound).to_error_response(&app.root_path))
+    Err(Error::Client(ClientError::NotFound).to_error_response(&app))
 }
