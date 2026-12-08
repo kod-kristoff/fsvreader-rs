@@ -2,6 +2,7 @@ use axum::debug_handler;
 use axum::extract::State;
 use axum::http::Request;
 use axum::routing::get;
+use karp_red_api_client::client::Client;
 use minijinja::{Environment, path_loader};
 use tower::ServiceBuilder;
 use tower_http::request_id::{MakeRequestUuid, RequestId};
@@ -32,6 +33,7 @@ use crate::view::ErrorResponse;
 pub struct AppState {
     pub root_path: String,
     pub env: minijinja::Environment<'static>,
+    pub karp_client: Client,
 }
 
 pub fn create_server(settings: Settings) -> axum::Router {
@@ -84,7 +86,11 @@ fn init_app_state(settings: Settings) -> AppState {
     } = settings;
     let mut env = Environment::new();
     env.set_loader(path_loader(&template_directory));
-    AppState { root_path, env }
+    AppState {
+        root_path,
+        env,
+        karp_client: Client::new(),
+    }
 }
 // def create_server(*, settings: Settings) -> FastAPI:
 //     configure_logging()

@@ -60,8 +60,12 @@ pub async fn lookup(
     };
 
     //
-    //     # if the first entry is a number, set it apart
-    //     numberword = wordlist[0] if wordlist and wordlist[0].isdigit() else ""
+    // if the first entry is a number, set it apart
+    let numberword = if !wordlist.is_empty() && wordlist[0].chars().all(|c| c.is_numeric()) {
+        Some(wordlist[0])
+    } else {
+        None
+    };
     //
     //     wordlist = [word.replace("_", " ") for word in wordlist]
     //     karp_q = dsl.Or()
