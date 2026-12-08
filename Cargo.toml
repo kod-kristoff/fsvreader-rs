@@ -9,6 +9,7 @@ license =  "MIT"
 [dependencies]
 axum = { version = "0.8.9", features = ["macros"] }
 color-eyre = "0.6.5"
+karp-red-api-client = { git = "https://github.com/spraakbanken/karp-api-client-rs", branch = "expand-red-api-client" }
 minijinja = { version = "3.1.0", features = ["serde"] }
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
